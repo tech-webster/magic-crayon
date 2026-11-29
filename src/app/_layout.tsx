@@ -34,6 +34,8 @@ export default function RootLayout() {
         <Stack.Screen name="coloring" />
         <Stack.Screen name="free-draw" />
         <Stack.Screen name="color-by-number" />
+        <Stack.Screen name="gallery" />
+        <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
       </Stack>
     </ThemeProvider>
   );

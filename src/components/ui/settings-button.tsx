@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Alert, Modal, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,6 +11,7 @@ import { Brand, Radius, StickerShadow } from '@/constants/kidsTheme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function SettingsButton() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [musicEnabled, setMusicEnabled] = useMusicEnabled();
   const dark = useColorScheme() === 'dark';
@@ -72,6 +74,19 @@ export function SettingsButton() {
             </View>
             <PressScale accessibilityRole="button" accessibilityLabel="More settings" sound="select" onPress={handleMoreSettings} scaleTo={0.96} style={styles.moreSettingsBtn}>
               <Text style={styles.moreSettingsText}>⚙️ More Settings</Text>
+              <Text style={styles.moreSettingsChevron}>›</Text>
+            </PressScale>
+            <PressScale
+              accessibilityRole="link"
+              accessibilityLabel="Privacy Policy"
+              sound="select"
+              onPress={() => {
+                setOpen(false);
+                router.push('/privacy');
+              }}
+              scaleTo={0.96}
+              style={styles.moreSettingsBtn}>
+              <Text style={styles.moreSettingsText}>Privacy Policy</Text>
               <Text style={styles.moreSettingsChevron}>›</Text>
             </PressScale>
           </View>

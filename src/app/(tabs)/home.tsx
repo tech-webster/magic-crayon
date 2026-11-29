@@ -308,6 +308,19 @@ export default function HomeScreen() {
               <Text style={styles.moreSettingsText}>⚙️ More Settings</Text>
               <Text style={styles.moreSettingsChevron}>›</Text>
             </PressScale>
+            <PressScale
+              accessibilityRole="link"
+              accessibilityLabel="Privacy Policy"
+              sound="select"
+              onPress={() => {
+                setSettingsOpen(false);
+                router.push('/privacy');
+              }}
+              scaleTo={0.96}
+              style={styles.moreSettingsBtn}>
+              <Text style={styles.moreSettingsText}>Privacy Policy</Text>
+              <Text style={styles.moreSettingsChevron}>›</Text>
+            </PressScale>
           </View>
         </View>
       </Modal>
