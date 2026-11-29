@@ -1,56 +1,53 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useMemo, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, StyleSheet } from 'react-native';
 
-const DURATION = 300;
+import { Brand } from '@/constants/kidsTheme';
+
+const HOLD = 5000;
+const FADE = 500;
 
 export function AnimatedSplashOverlay() {
   const [visible, setVisible] = useState(true);
-  const [animate, setAnimate] = useState(false);
   const fade = useMemo(() => new Animated.Value(1), []);
+  const started = useRef(false);
 
   useEffect(() => {
-    if (!animate) return;
-    const animation = Animated.timing(fade, {
-      toValue: 0,
-      duration: DURATION,
-      useNativeDriver: true,
+    if (started.current) return;
+    started.current = true;
+    SplashScreen.hideAsync().then(() => {
+      setTimeout(() => {
+        Animated.timing(fade, {
+          toValue: 0,
+          duration: FADE,
+          useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (finished) setVisible(false);
+        });
+      }, HOLD);
     });
-    animation.start(({ finished }) => {
-      if (finished) setVisible(false);
-    });
-    return () => animation.stop();
-  }, [animate, fade]);
+  }, [fade]);
 
   if (!visible) return null;
 
-  return animate ? (
-    <Animated.View pointerEvents="none" style={[styles.splashOverlay, { opacity: fade }]}>
-      <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
-    </Animated.View>
-  ) : (
-    <View
+  return (
+    <Animated.View
       pointerEvents="none"
-      onLayout={() => {
-        SplashScreen.hideAsync().finally(() => {
-          setAnimate(true);
-        });
-      }}
-      style={styles.splashOverlay}>
-      <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
-    </View>
+      style={[styles.splashOverlay, { opacity: fade }]}>
+      <Image style={styles.image} source={require('@/assets/images/icon.png')} />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   image: {
-    width: 76,
-    height: 71,
+    width: 100,
+    height: 100,
   },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#208AEF',
+    backgroundColor: Brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

@@ -2,15 +2,23 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
 import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { useMusicEnabled, useSoundEnabled } from '@/lib/sfx';
+import { preloadSfx, useMusicEnabled, useSoundEnabled } from '@/lib/sfx';
+import { requireOptionalNativeModule } from 'expo';
+
+const DevMenuPreferences = requireOptionalNativeModule('DevMenuPreferences');
+DevMenuPreferences?.setPreferencesAsync?.({ showFloatingActionButton: false });
 
 SplashScreen.preventAutoHideAsync();
 
 function AudioBootstrap() {
   useSoundEnabled();
   useMusicEnabled();
+  useEffect(() => {
+    preloadSfx();
+  }, []);
   return null;
 }
 

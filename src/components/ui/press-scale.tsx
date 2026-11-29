@@ -1,4 +1,4 @@
-import { Animated, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useMemo, type ReactNode } from 'react';
 
 import { playSfx, type SfxName } from '@/lib/sfx';
@@ -28,7 +28,7 @@ export function PressScale({
   const scale = useMemo(() => new Animated.Value(1), []);
 
   const springTo = (value: number) =>
-    Animated.spring(scale, { toValue: value, speed: 30, bounciness: 12, useNativeDriver: true }).start();
+     Animated.spring(scale, { toValue: value, speed: 30, bounciness: 12, useNativeDriver: Platform.OS !== 'web' }).start();
 
   return (
     <Pressable

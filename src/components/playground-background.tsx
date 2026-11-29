@@ -22,7 +22,7 @@ const DOTS: Dot[] = [
 
 function Star({ x, y, s, o = 1 }: { x: number; y: number; s: number; o?: number }) {
   const d = `M ${x} ${y - s} L ${x + s * 0.3} ${y - s * 0.3} L ${x + s} ${y} L ${x + s * 0.3} ${y + s * 0.3} L ${x} ${y + s} L ${x - s * 0.3} ${y + s * 0.3} L ${x - s} ${y} L ${x - s * 0.3} ${y - s * 0.3} Z`;
-  return <Path d={d} fill="#FFD93D" opacity={0.8 * o} />;
+    return <Path d={d} fill="#FFD93D" opacity={0.4 * o} />;
 }
 
 function Cloud({ x, y, s = 1 }: { x: number; y: number; s?: number }) {

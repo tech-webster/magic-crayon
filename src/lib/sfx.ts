@@ -58,6 +58,29 @@ function getPlayer(name: SfxName): AudioPlayer | null {
   return player;
 }
 
+/** Preload all sound players to avoid first-tap latency. */
+export function preloadSfx() {
+  (Object.keys(SOURCES) as SfxName[]).forEach((name) => getPlayer(name));
+  if (!brushPlayer) {
+    try {
+      brushPlayer = createAudioPlayer(BRUSH_SOURCE);
+      brushPlayer.loop = true;
+      brushPlayer.volume = BRUSH_VOLUME;
+    } catch {
+      brushPlayer = null;
+    }
+  }
+  if (!bgmPlayer) {
+    try {
+      bgmPlayer = createAudioPlayer(BGM_SOURCE);
+      bgmPlayer.loop = true;
+      bgmPlayer.volume = BGM_VOLUME;
+    } catch {
+      bgmPlayer = null;
+    }
+  }
+}
+
 /** Play a cute sound (no-op when sounds are off). Rapid taps restart the sound. */
 export function playSfx(name: SfxName) {
   if (!enabled) return;

@@ -1,19 +1,20 @@
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { ColoringCanvas } from '@/components/ColoringCanvas';
 import { FlatList, Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View, Alert } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 
 import { AliveArtwork } from '@/components/art/AliveArtwork';
 import { PlaygroundBackground } from '@/components/playground-background';
-import { ThemedText } from '@/components/themed-text';
+
 import { PressScale } from '@/components/ui/press-scale';
 import { SoundToggle } from '@/components/ui/sound-toggle';
-import { useMusicEnabled } from '@/lib/sfx';
+import { useMusicEnabled, playSfx } from '@/lib/sfx';
 import { hideTabBar, showTabBar } from '@/lib/tabBar';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { Brand, CATEGORY_META, Radius, SCREEN_BG, StickerShadow, tint } from '@/constants/kidsTheme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { PAGES } from '@/data/pages';
-import { memo, useCallback, useMemo, useState } from 'react';import AsyncStorage from '@react-native-async-storage/async-storage';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type PageCardProps = {
   item: (typeof PAGES)[number];
@@ -56,6 +57,48 @@ export default function HomeScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [musicEnabled, setMusicEnabled] = useMusicEnabled();
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [unfinished, setUnfinished] = useState<{ id: string; progress: number; fills: Record<string, string> }[]>([]);
+
+  const loadUnfinished = useCallback(async () => {
+    const keys = await AsyncStorage.getAllKeys();
+    const progressKeys = keys.filter((k) => k.startsWith('colorjoy.progress.'));
+    const items: { id: string; progress: number; fills: Record<string, string> }[] = [];
+    for (const key of progressKeys) {
+      const id = key.replace('colorjoy.progress.', '');
+      const page = PAGES.find((p) => p.id === id);
+      if (!page) continue;
+      const raw = await AsyncStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const fills = JSON.parse(raw) as Record<string, string>;
+        const painted = Object.keys(fills).length;
+        const total = page.regions.length || 1;
+        const progress = Math.round((painted / total) * 100);
+        if (progress > 0 && progress < 100) {
+          items.push({ id, progress, fills });
+        }
+        if (progress >= 100) {
+          await AsyncStorage.removeItem(key);
+        }
+      } catch {
+        void 0;
+      }
+    }
+    setUnfinished(items);
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      loadUnfinished();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [loadUnfinished]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadUnfinished();
+    }, [loadUnfinished])
+  );
 
   const handleOpen = useCallback((id: string) => {
     router.push({ pathname: '/coloring', params: { page: id } });
@@ -102,15 +145,16 @@ export default function HomeScreen() {
         initialNumToRender={6}
         maxToRenderPerBatch={4}
         windowSize={5}
-        removeClippedSubviews={Platform.OS !== 'web'}
+        removeClippedSubviews={false}
         onScrollBeginDrag={() => hideTabBar()}
         onScrollEndDrag={() => setTimeout(showTabBar, 500)}
         onMomentumScrollEnd={() => setTimeout(showTabBar, 500)}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: topBarOffset },
-        ]}
+    contentContainerStyle={[
+      styles.content,
+      { paddingTop: topBarOffset },
+    ]}
+    style={{ overflow: 'hidden' }}
         ListHeaderComponent={
           <View style={[styles.header, isWide && styles.headerWide]}>
             <View style={styles.brandRow}>
@@ -118,6 +162,15 @@ export default function HomeScreen() {
                 <SymbolView tintColor="#FFFFFF" name={{ ios: 'paintpalette.fill', android: 'palette', web: 'palette' }} size={20} />
               </View>
               <Text style={[styles.appName, dark && styles.appNameDark]}>MagicCrayon</Text>
+              <PressScale
+                accessibilityRole="button"
+                accessibilityLabel="Open gallery"
+                sound="select"
+                onPress={() => router.push('/gallery')}
+                scaleTo={0.86}
+                style={styles.settingsBtn}>
+                <Text style={{ fontSize: 20 }}>🏞️</Text>
+              </PressScale>
               <PressScale
                 accessibilityRole="button"
                 accessibilityLabel="Open settings"
@@ -132,10 +185,58 @@ export default function HomeScreen() {
                 />
               </PressScale>
             </View>
-            <ThemedText type="subtitle" style={[styles.subtitle, dark && styles.textLight]}>
-              Pick a page to color! 🎨
-            </ThemedText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <Text style={[styles.cbnHeading, dark && styles.cbnHeadingDark, { fontSize: width < 320 ? 16 : width < 380 ? 19 : 22, textAlign: 'center' }]}>Choose Your Coloring Adventure!</Text>
+            <Text style={[styles.cbnSub, dark && styles.cbnSubDark, { textAlign: 'center', fontSize: width < 320 ? 12 : 14 }]}>Pick your favorite category and start coloring!</Text>
+             <View style={[styles.cbnRow, width < 600 && { maxWidth: '100%', paddingHorizontal: Spacing.two, justifyContent: 'center' }]}>
+               {[
+                 { cat: 'Animals', emoji: '🐱', bg: '#E8F7F1' },
+                 { cat: 'Birds', emoji: '🐦', bg: '#E6F0FB' },
+                 { cat: 'Fruits', emoji: '🍎', bg: '#FDECEA' },
+                 { cat: 'Flowers', emoji: '🌸', bg: '#FCE7F3' },
+               ].map((item) => (
+                 <PressScale
+                   key={item.cat}
+                   sound="select"
+                   onPress={() => { playSfx('select'); router.push({ pathname: '/color-by-number', params: { category: item.cat } }); }}
+                   scaleTo={0.96}
+                   style={[styles.cbnCard, { backgroundColor: item.bg }]}>
+                   <Text style={[styles.cbnCardEmoji, { fontSize: width < 360 ? 26 : 34 }]}>{item.emoji}</Text>
+                   <Text style={[styles.cbnCardText, { fontSize: width < 360 ? 12 : 15 }]} numberOfLines={1} adjustsFontSizeToFit>{item.cat}</Text>
+                 </PressScale>
+               ))}
+             </View>
+   {unfinished.length > 0 ? (
+                <View style={styles.unfinishedSection}>
+                  <Text style={[styles.cbnHeading, dark && styles.cbnHeadingDark, { fontSize: 18, marginTop: 0 }]}>My Unfinished Drawings</Text>
+                  <View style={styles.unfinishedGrid}>
+                   {unfinished.map((u) => {
+                     const page = PAGES.find((p) => p.id === u.id);
+                     if (!page) return null;
+                     return (
+                       <View key={u.id} style={styles.unfinishedCard}>
+                         <View style={styles.unfinishedThumb}>
+                           <ColoringCanvas page={page} fills={u.fills} interactive={false} style={{ width: '100%', height: 70 } as any} />
+                         </View>
+                         <Text style={styles.unfinishedTitle} numberOfLines={1}>{page.title}</Text>
+                         <View style={styles.progressTrack}>
+                           <View style={[styles.progressFill, { width: `${u.progress}%` }]} />
+                         </View>
+                         <Text style={styles.progressLabel}>{u.progress}%</Text>
+                         <View style={styles.unfinishedBtnRow}>
+                           <PressScale sound="select" onPress={() => router.push({ pathname: '/coloring', params: { page: u.id } })} scaleTo={0.92} style={styles.unfinishedIconBtn}>
+                             <Text style={styles.unfinishedIconText}>▶</Text>
+                           </PressScale>
+                           <PressScale sound="back" onPress={async () => { await AsyncStorage.removeItem(`colorjoy.progress.${u.id}`); loadUnfinished(); }} scaleTo={0.92} style={styles.unfinishedIconBtn}>
+                             <Text style={styles.unfinishedIconText}>🗑</Text>
+                           </PressScale>
+                         </View>
+                       </View>
+                     );
+                   })}
+                 </View>
+               </View>
+            ) : null}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false} contentContainerStyle={[styles.filterRow, { justifyContent: 'center', flexGrow: 1 }]}>
               {categories.map((cat) => {
                 const active = (categoryFilter ?? 'All') === cat;
                 return (
@@ -217,15 +318,17 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    overflow: 'hidden',
   },
   content: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.two,
     paddingTop: Spacing.five,
-    paddingBottom: BottomTabInset + Spacing.six + 40,
-    gap: Spacing.three,
+    paddingBottom: BottomTabInset + Spacing.six + 90,
+    gap: Spacing.two,
+    overflow: 'hidden',
   },
   header: {
-    gap: Spacing.two,
+    gap: Spacing.one,
     paddingBottom: Spacing.two,
   },
   headerWide: {
@@ -272,8 +375,8 @@ const styles = StyleSheet.create({
     color: '#C9CFF4',
   },
   column: {
-    gap: Spacing.three,
-    justifyContent: 'center',
+    gap: Spacing.two,
+    justifyContent: 'space-between',
   },
   card: {
     backgroundColor: Brand.card,
@@ -284,7 +387,7 @@ const styles = StyleSheet.create({
   },
   cardOuter: {
     flex: 1,
-    maxWidth: 340,
+    maxWidth: '100%',
   },
   artBox: {
     aspectRatio: 1,
@@ -406,13 +509,146 @@ const styles = StyleSheet.create({
     color: Brand.ink,
   },
   filterRow: {
+    gap: Spacing.one,
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+  },
+  cbnHeading: {
+    marginTop: Spacing.four,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '900',
+    color: Brand.primaryDark,
+  },
+  cbnHeadingDark: {
+    color: '#C9C6FF',
+  },
+  cbnSub: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: 'rgba(45, 52, 54, 0.6)',
+    marginBottom: Spacing.one,
+  },
+  cbnSubDark: {
+    color: '#C9CFF4',
+  },
+  cbnGrid: {
     gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.four,
+  },
+  cbnRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'stretch',
+    gap: Spacing.two,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  cbnCard: {
+    flex: 1,
+    minWidth: 0,
+    aspectRatio: 1,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.one,
+    ...StickerShadow,
+    borderWidth: 2,
+    borderColor: 'rgba(0,0,0,0.05)',
+    padding: Spacing.two,
+    overflow: 'hidden',
+  },
+  cbnCardEmoji: {
+    fontSize: 38,
+  },
+  cbnCardText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Brand.ink,
+  },
+  unfinishedSection: {
+    gap: Spacing.one,
+    marginTop: Spacing.one,
+  },
+  unfinishedGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  unfinishedCard: {
+    flex: 1,
+    minWidth: 140,
+    maxWidth: 200,
+    backgroundColor: Brand.card,
+    borderRadius: Radius.lg,
+    padding: Spacing.two,
+    gap: Spacing.half,
+    ...StickerShadow,
+    borderWidth: 2,
+    borderColor: '#E7E2F7',
+  },
+  unfinishedThumb: {
+    width: '100%',
+    height: 70,
+    borderRadius: Radius.md,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    marginBottom: Spacing.half,
+  },
+  unfinishedThumbEmoji: {
+    fontSize: 42,
+  },
+  unfinishedTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Brand.ink,
+  },
+  unfinishedBtnRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  unfinishedIconBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: Radius.pill,
+    backgroundColor: Brand.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...StickerShadow,
+  },
+  unfinishedIconText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  progressTrack: {
+    height: 10,
+    borderRadius: Radius.pill,
+    backgroundColor: '#E7E2F7',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: Brand.mint,
+    borderRadius: Radius.pill,
+  },
+  progressLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Brand.ink,
+    textAlign: 'right',
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: Radius.pill,
     backgroundColor: Brand.card,
     borderWidth: 2,
@@ -424,7 +660,7 @@ const styles = StyleSheet.create({
     borderColor: Brand.primaryDark,
   },
   filterChipText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: Brand.ink,
   },

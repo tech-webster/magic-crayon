@@ -8,6 +8,7 @@ import { PlaygroundBackground } from '@/components/playground-background';
 import { KidButton } from '@/components/ui/kid-button';
 import { PressScale } from '@/components/ui/press-scale';
 import { SoundToggle } from '@/components/ui/sound-toggle';
+import { SettingsButton } from '@/components/ui/settings-button';
 import { playSfx } from '@/lib/sfx';
 import { Brand, Kids, PALETTE, Radius, SCREEN_BG, StickerShadow, tint } from '@/constants/kidsTheme';
 import { Spacing } from '@/constants/theme';
@@ -72,7 +73,7 @@ export default function FreeDrawScreen() {
       <PlaygroundBackground />
 
       <View style={styles.header}>
-        <KidButton label="Back" emoji="←" compact sound="back" onPress={() => router.push('/explore')} />
+        <KidButton label="Back" emoji="←" compact variant="back" sound="back" onPress={() => router.push('/explore')} />
         <View style={styles.titleWrap}>
           <View style={styles.titlePill}>
             <Text style={styles.titleEmoji}>🖍️</Text>
@@ -80,6 +81,7 @@ export default function FreeDrawScreen() {
           </View>
         </View>
         <SoundToggle />
+        <SettingsButton />
       </View>
 
       <View style={styles.canvasWrap} onLayout={(e) => setFrame({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>

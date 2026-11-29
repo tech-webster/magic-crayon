@@ -5,7 +5,7 @@ import type { SfxName } from '@/lib/sfx';
 
 import { PressScale } from './press-scale';
 
-export type KidButtonVariant = 'primary' | 'white' | 'sun';
+export type KidButtonVariant = 'primary' | 'white' | 'sun' | 'back';
 
 type KidButtonProps = {
   label: string;
@@ -24,11 +24,13 @@ const FACES: Record<KidButtonVariant, { bg: string; color: string; border: strin
   primary: { bg: Brand.primary, color: '#FFFFFF', border: Brand.primaryDark },
   white: { bg: Brand.card, color: Brand.ink, border: '#E7E2F7' },
   sun: { bg: Brand.yellow, color: Brand.ink, border: '#F0BE4F' },
+  back: { bg: '#FFF3D6', color: '#4A3F8F', border: '#F0BE4F' },
 };
 
 /** A chunky, rounded toy-like button with a bounce on press. */
 export function KidButton({ label, emoji, onPress, variant = 'white', compact = false, sound }: KidButtonProps) {
   const face = FACES[variant];
+  const isBack = variant === 'back';
   return (
     <PressScale
       onPress={onPress}
@@ -37,11 +39,11 @@ export function KidButton({ label, emoji, onPress, variant = 'white', compact = 
       style={[
         styles.button,
         compact ? styles.compact : styles.regular,
-        { backgroundColor: face.bg, borderColor: face.border },
+        isBack ? styles.back : { backgroundColor: face.bg, borderColor: face.border },
       ]}>
       <View style={styles.row}>
-        {emoji ? <Text style={[styles.emoji, compact && styles.emojiCompact]}>{emoji}</Text> : null}
-        <Text style={[styles.label, compact && styles.labelCompact, { color: face.color }]}>{label}</Text>
+        {emoji ? <Text style={[styles.emoji, compact && styles.emojiCompact, { color: isBack ? '#4A3F8F' : undefined }]}>{emoji}</Text> : null}
+        <Text style={[styles.label, compact && styles.labelCompact, { color: isBack ? '#4A3F8F' : face.color }]}>{label}</Text>
       </View>
     </PressScale>
   );
@@ -76,5 +78,14 @@ const styles = StyleSheet.create({
   },
   labelCompact: {
     fontSize: 14,
+  },
+  back: {
+    backgroundColor: '#FFF3D6',
+    borderColor: '#F0BE4F',
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
 });
