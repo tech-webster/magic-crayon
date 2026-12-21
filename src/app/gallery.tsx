@@ -1,5 +1,5 @@
 import { useRouter, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, FlatList, Image, Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -77,9 +77,10 @@ export default function GalleryScreen() {
 
   const handleDownload = async (uri: string) => {
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync();
+      // Save-only: never request read access to the user's photos/videos.
+      const perm = await MediaLibrary.requestPermissionsAsync(true, []);
       if (perm.status !== 'granted') {
-        Alert.alert('Permission needed', 'Allow photo access to save your artwork.');
+        Alert.alert('Permission needed', 'Allow saving artwork to your photos.');
         return;
       }
       await MediaLibrary.saveToLibraryAsync(uri);
