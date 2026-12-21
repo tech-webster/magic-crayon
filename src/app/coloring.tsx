@@ -224,7 +224,8 @@ export default function ColoringScreen() {
         imageUri = dest;
 
         try {
-          const perm = await MediaLibrary.requestPermissionsAsync();
+          // Save-only: never request read access to the user's photos/videos.
+          const perm = await MediaLibrary.requestPermissionsAsync(true, []);
           if (perm.status === 'granted') {
             await MediaLibrary.saveToLibraryAsync(uri);
           }
